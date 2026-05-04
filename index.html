@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UEDigiFresneda - Repaso UE Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); border: 1px solid #e2e8f0; }
+        .btn-option:hover { transform: translateY(-1px); transition: all 0.2s; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="app" class="max-w-2xl w-full">
+        <!-- PANTALLA INICIAL -->
+        <div id="screen-start" class="glass-card p-8 rounded-xl shadow-2xl">
+            <div class="text-center mb-8">
+                <div class="bg-blue-700 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <span class="text-white text-2xl font-bold">UE</span>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800">Evaluación Digital Europea</h1>
+                <p class="text-gray-500 mt-2">Módulo de Repaso: RGPD e Inteligencia Artificial</p>
+            </div>
+
+            <div class="space-y-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Nombre del Alumno</label>
+                    <input type="text" id="user-name" placeholder="Escribe tu nombre completo" 
+                        class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Selecciona el Bloque</label>
+                    <select id="user-block" class="w-full p-3 border border-gray-300 rounded-lg outline-none">
+                        <option value="RGPD en la UE">RGPD en la UE</option>
+                        <option value="IA en la UE">IA en la UE</option>
+                        <option value="Modo completo">Modo Completo (Mixto)</option>
+                    </select>
+                </div>
+                <button onclick="quiz.start()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-4 rounded-lg transition-colors">
+                    COMENZAR EXAMEN
+                </button>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE PREGUNTAS -->
+        <div id="screen-quiz" class="hidden glass-card p-8 rounded-xl shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <span id="display-block" class="text-xs font-bold uppercase tracking-widest text-blue-600"></span>
+                <span id="display-score" class="text-sm font-mono font-bold bg-gray-100 px-3 py-1 rounded">Puntos: 0</span>
+            </div>
+            
+            <div class="w-full bg-gray-200 h-2 rounded-full mb-8">
+                <div id="progress-bar" class="bg-blue-600 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+
+            <div id="question-container">
+                <h2 id="question-text" class="text-xl font-semibold text-gray-800 mb-6 leading-tight"></h2>
+                <div id="options-container" class="space-y-3"></div>
+            </div>
+
+            <div id="feedback" class="mt-6 p-4 rounded-lg hidden"></div>
+            <button id="btn-next" onclick="quiz.next()" class="hidden mt-6 w-full bg-gray-800 text-white py-3 rounded-lg font-semibold">Continuar</button>
+        </div>
+
+        <!-- PANTALLA FINAL -->
+        <div id="screen-result" class="hidden glass-card p-10 rounded-xl shadow-2xl text-center">
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Examen Finalizado</h2>
+            <div id="result-level" class="text-xl font-bold text-blue-600 mb-6"></div>
+            
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <p class="text-sm text-gray-500">Puntuación</p>
+                    <p id="res-score" class="text-2xl font-bold"></p>
+                </div>
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <p class="text-sm text-gray-500">Aciertos</p>
+                    <p id="res-percent" class="text-2xl font-bold"></p>
+                </div>
+            </div>
+            <p class="text-sm text-gray-600 mb-6">Los resultados han sido enviados al registro del profesor.</p>
+            <button onclick="location.reload()" class="text-blue-600 font-semibold hover:underline">Repetir evaluación</button>
+        </div>
+    </div>
+
+    <script>
+        const QUESTIONS_BANK = {
+            "RGPD en la UE": [
+                { q: "¿Cuál es el objetivo principal del RGPD?", a: ["Proteger los datos personales de los ciudadanos de la UE", "Fomentar el spam publicitario", "Eliminar el uso de internet en Europa"], c: 0, e: "El RGPD (Reglamento General de Protección de Datos) busca dar control a los ciudadanos sobre su información personal." },
+                { q: "¿Qué edad mínima establece el RGPD por defecto para el consentimiento en servicios digitales sin permiso parental?", a: ["12 años", "16 años", "18 años"], c: 1, e: "El estándar europeo es 16 años, aunque algunos países como España lo han bajado a 14." },
+                { q: "¿Qué es el 'Derecho al Olvido'?", a: ["Derecho a borrar fotos del móvil", "Derecho a solicitar la eliminación de datos personales de buscadores e internet", "Derecho a no estudiar historia"], c: 1, e: "Permite que los ciudadanos soliciten que sus datos se eliminen cuando ya no son necesarios o son obsoletos." },
+                { q: "Las multas por incumplir el RGPD pueden llegar hasta...", a: ["1000 euros", "20 millones de euros o el 4% de la facturación global", "No existen multas económicas"], c: 1, e: "Las sanciones son severas para asegurar que las grandes tecnológicas cumplan la ley." },
+                { q: "¿Qué debe hacer una empresa si sufre un hackeo de datos personales?", a: ["Ocultarlo", "Notificarlo a la autoridad de protección de datos en 72 horas", "Esperar un año para avisar"], c: 1, e: "La transparencia es clave para mitigar riesgos tras una brecha de seguridad." }
+            ],
+            "IA en la UE": [
+                { q: "¿Qué enfoque utiliza la Ley de IA de la Unión Europea?", a: ["Prohibir toda la IA", "Enfoque basado en el riesgo", "Libre mercado total"], c: 1, e: "La UE clasifica la IA según su riesgo: inaceptable, alto, limitado o mínimo." },
+                { q: "¿Qué sistema de IA está prohibido bajo la Ley de IA de la UE?", a: ["Sistemas de recomendación de Netflix", "Puntuación social (Social Scoring) por gobiernos", "Filtros de Instagram"], c: 1, e: "Los sistemas que clasifican personas por su comportamiento social o rasgos están prohibidos por ser antidemocráticos." },
+                { q: "¿Qué es un 'Deepfake' según la transparencia de la UE?", a: ["Un error del ordenador", "Contenido generado por IA que debe ser etiquetado como tal", "Una foto antigua"], c: 1, e: "La ley obliga a identificar el contenido manipulado por IA para evitar desinformación." },
+                { q: "Los sistemas de IA de 'Alto Riesgo' deben...", a: ["Ser gratuitos", "Pasar controles estrictos de seguridad y calidad antes de usarse", "Estar diseñados solo en EE.UU."], c: 1, e: "Sistemas en salud o infraestructuras críticas deben garantizar que no discriminan ni fallan." },
+                { q: "¿Qué busca la 'IA Confiable' impulsada por la UE?", a: ["Que sea antropomórfica", "Que sea ética, segura y transparente", "Que domine el mundo"], c: 1, e: "La visión europea prioriza los derechos humanos frente al desarrollo tecnológico descontrolado." }
+            ]
+        };
+
+        let quiz = {
+            userName: "",
+            block: "",
+            questions: [],
+            currentIndex: 0,
+            score: 0,
+            errors: [],
+            startTime: 0,
+
+            start() {
+                this.userName = document.getElementById('user-name').value;
+                this.block = document.getElementById('user-block').value;
+                if(!this.userName) return alert("Por favor, introduce tu nombre");
+
+                if(this.block === "Modo completo") {
+                    this.questions = [...QUESTIONS_BANK["RGPD en la UE"], ...QUESTIONS_BANK["IA en la UE"]].sort(() => Math.random() - 0.5);
+                } else {
+                    this.questions = [...QUESTIONS_BANK[this.block]].sort(() => Math.random() - 0.5);
+                    // Duplicamos o ajustamos para tener 10 preguntas si es necesario, aquí asumimos 5+5 o bloque de 5.
+                    // Para cumplir 10, en este demo unimos o repetimos.
+                    if(this.questions.length < 10) this.questions = [...this.questions, ...this.questions];
+                }
+                this.questions = this.questions.slice(0, 10);
+                
+                this.startTime = Date.now();
+                document.getElementById('screen-start').classList.add('hidden');
+                document.getElementById('screen-quiz').classList.remove('hidden');
+                document.getElementById('display-block').innerText = this.block;
+                this.renderQuestion();
+            },
+
+            renderQuestion() {
+                const q = this.questions[this.currentIndex];
+                document.getElementById('question-text').innerText = `${this.currentIndex + 1}. ${q.q}`;
+                const optionsDiv = document.getElementById('options-container');
+                optionsDiv.innerHTML = '';
+                
+                q.a.forEach((opt, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full text-left p-4 border-2 border-gray-100 rounded-lg btn-option hover:border-blue-500 hover:bg-blue-50 font-medium";
+                    btn.innerText = opt;
+                    btn.onclick = () => this.checkAnswer(index);
+                    optionsDiv.appendChild(btn);
+                });
+
+                document.getElementById('progress-bar').style.width = `${(this.currentIndex / 10) * 100}%`;
+                document.getElementById('feedback').classList.add('hidden');
+                document.getElementById('btn-next').classList.add('hidden');
+            },
+
+            checkAnswer(idx) {
+                const q = this.questions[this.currentIndex];
+                const options = document.getElementById('options-container').children;
+                
+                // Deshabilitar botones
+                for(let b of options) b.disabled = true;
+
+                const feedback = document.getElementById('feedback');
+                feedback.classList.remove('hidden');
+
+                if(idx === q.c) {
+                    this.score += 10;
+                    options[idx].classList.add('bg-green-100', 'border-green-500');
+                    feedback.innerHTML = `<p class="text-green-700 font-bold">¡Correcto!</p>`;
+                } else {
+                    this.errors.push(q.q);
+                    options[idx].classList.add('bg-red-100', 'border-red-500');
+                    options[q.c].classList.add('bg-green-100', 'border-green-500');
+                    feedback.innerHTML = `<p class="text-red-700 font-bold">Incorrecto</p><p class="text-sm text-gray-600">${q.e}</p>`;
+                }
+
+                document.getElementById('display-score').innerText = `Puntos: ${this.score}`;
+                document.getElementById('btn-next').classList.remove('hidden');
+            },
+
+            next() {
+                this.currentIndex++;
+                if(this.currentIndex < 10) {
+                    this.renderQuestion();
+                } else {
+                    this.finish();
+                }
+            },
+
+            finish() {
+                const timeTotal = Math.floor((Date.now() - this.startTime) / 1000);
+                const percent = (this.score / 100) * 100;
+                let level = "";
+                if(percent < 50) level = "Insuficiente";
+                else if(percent < 70) level = "Aprobado";
+                else if(percent < 90) level = "Notable";
+                else level = "Sobresaliente";
+
+                document.getElementById('screen-quiz').classList.add('hidden');
+                document.getElementById('screen-result').classList.remove('hidden');
+                
+                document.getElementById('res-score').innerText = `${this.score} / 100`;
+                document.getElementById('res-percent').innerText = `${percent}%`;
+                document.getElementById('result-level').innerText = level;
+
+                this.sendData(percent, timeTotal);
+            },
+
+            async sendData(percent, time) {
+                const now = new Date();
+                const data = {
+                    nombre: this.userName,
+                    bloque: this.block,
+                    puntuacion: this.score,
+                    porcentaje: percent,
+                    falladas: this.errors.join(" | "),
+                    tiempo: time,
+                    fecha: now.toLocaleDateString(),
+                    hora: now.toLocaleTimeString()
+                };
+
+                try {
+                    await fetch('[PEGA_TU_URL_AQUÍ]', {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                } catch (e) { console.error("Error enviando datos", e); }
+            }
+        };
+    </script>
+
+    <!-- 
+    === SCRIPT APPS SCRIPT (Google Sheets) ===
+    function doPost(e) {
+      var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+      var data = JSON.parse(e.postData.contents);
+      sheet.appendRow([
+        data.nombre, 
+        data.bloque, 
+        data.puntuacion, 
+        data.porcentaje + "%", 
+        data.falladas, 
+        data.tiempo, 
+        data.fecha, 
+        data.hora
+      ]);
+      return ContentService.createTextOutput("Success");
+    }
+
+    === INSTRUCCIONES DE DESPLIEGUE ===
+    1. Crea un Google Sheet nuevo.
+    2. Ve a 'Extensiones' > 'Apps Script'.
+    3. Pega el código de arriba.
+    4. Haz clic en 'Implementar' > 'Nueva implementación'.
+    5. Selecciona Tipo: 'Aplicación Web'.
+    6. Ejecutar como: 'Yo'. 
+    7. Quién tiene acceso: 'Cualquiera'.
+    8. Copia la URL generada y pégala en el código HTML donde dice [PEGA_TU_URL_AQUÍ].
+    9. Las columnas en el Sheet deben ser: 
+       A: Nombre | B: Bloque | C: Puntuación | D: % Aciertos | E: Preguntas falladas | F: Tiempo (s) | G: Fecha | H: Hora
+    -->
+</body>
+</html>
